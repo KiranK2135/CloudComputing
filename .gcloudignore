@@ -1,0 +1,7 @@
+# Only these are uploaded when deploying with `gcloud run deploy --source .`
+*
+!Dockerfile
+!backend/
+!backend/**
+!earth_engine/
+!earth_engine/**

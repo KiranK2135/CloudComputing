@@ -1,0 +1,18 @@
+# Runs the pipeline input checks and the backend API tests on every push and pull request.
+# Earth Engine is never called (the backend tests use a fake), so no secrets are stored in GitHub.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-earth-engine.txt -r backend/requirements.txt httpx
+      - run: pytest -v
