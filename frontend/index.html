@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UG-21 Land Cover Explorer</title>
+  <!-- Leaflet is served from our own container (vendor/), not a CDN -->
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/leaflet-draw/leaflet.draw.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="panel">
+    <header class="panel-header">
+      <div>
+        <h1>Land Cover Explorer</h1>
+        <p class="subtitle">Landsat 8 classification on Google Earth Engine · UG-21</p>
+      </div>
+      <span id="api-status" class="status-pill" title="Backend status">Connecting…</span>
+    </header>
+
+    <section class="step">
+      <h2><span class="step-num">1</span> Choose an area</h2>
+      <p class="hint">Use the square or shape tool on the map to draw an area, or start with the example.</p>
+      <div class="row">
+        <button id="example-btn" class="btn secondary" type="button">Example: central Casablanca</button>
+        <button id="clear-btn" class="btn ghost" type="button">Clear</button>
+      </div>
+      <p id="area-info" class="area-info">No area selected yet.</p>
+    </section>
+
+    <section class="step">
+      <h2><span class="step-num">2</span> Choose an analysis</h2>
+      <div class="tabs" role="tablist">
+        <button id="tab-classify" class="tab" role="tab" aria-selected="true" type="button">Land cover map</button>
+        <button id="tab-change" class="tab" role="tab" aria-selected="false" type="button">Change between years</button>
+      </div>
+
+      <div id="classify-fields" class="fields">
+        <label>Year <select id="year"></select></label>
+      </div>
+      <div id="change-fields" class="fields" hidden>
+        <label>From <select id="year-a"></select></label>
+        <label>To <select id="year-b"></select></label>
+      </div>
+      <label class="full">Classifier <select id="classifier"></select></label>
+    </section>
+
+    <section class="step">
+      <h2><span class="step-num">3</span> Run</h2>
+      <button id="run-btn" class="btn primary full" type="button" disabled>Run analysis</button>
+      <p id="run-status" class="run-status" aria-live="polite"></p>
+    </section>
+
+    <section id="results" class="results" hidden aria-live="polite"></section>
+
+    <details id="history" class="history">
+      <summary>Recent requests</summary>
+      <div id="history-list"><p class="hint">Loading…</p></div>
+    </details>
+
+    <footer class="panel-footer">
+      Landsat 8 Collection 2 (USGS) · labels from ESA WorldCover 2021 · method based on Ouchra et al. (2023)
+    </footer>
+  </aside>
+
+  <main id="map" aria-label="Map"></main>
+  <div id="legend" class="legend" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/leaflet-draw/leaflet.draw.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

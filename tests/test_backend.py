@@ -56,6 +56,12 @@ def test_health(client):
     assert r.json()["status"] == "ok"
 
 
+def test_home_redirects_to_docs(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == "/docs"
+
+
 def test_options_lists_classifiers_and_legend(client):
     body = client.get("/options").json()
     assert "Random Forest" in body["classifiers"]

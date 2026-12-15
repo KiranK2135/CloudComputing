@@ -1,0 +1,10 @@
+# Only these are uploaded when deploying with `gcloud run deploy --source frontend`
+*
+!Dockerfile
+!nginx.conf
+!index.html
+!style.css
+!app.js
+!config.js
+!vendor/
+!vendor/**
