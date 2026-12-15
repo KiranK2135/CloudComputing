@@ -92,7 +92,7 @@ Use `legend` for the colour key. The change layer shows changed pixels in magent
 ## Signing in to Earth Engine
 
 - **On Cloud Run:** `init_earth_engine()` uses the **service account** the Cloud Run service runs as, so no key file is needed. That service account needs these roles on the project:
-  - **Earth Engine Resource Viewer** (`roles/earthengine.viewer`)
+  - **Earth Engine Resource Writer** (`roles/earthengine.writer`)
   - **Service Usage Consumer** (`roles/serviceusage.serviceUsageConsumer`)
 
   Deploy with `--service-account <name>@in3046-ug-21.iam.gserviceaccount.com`.
