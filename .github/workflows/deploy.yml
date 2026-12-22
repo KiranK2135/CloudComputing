@@ -1,0 +1,97 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  PROJECT: in3046-ug-21
+  REGION: europe-west2
+  REGISTRY: europe-west2-docker.pkg.dev/in3046-ug-21/ug21
+  BACKEND: ug21-backend
+  FRONTEND: ug21-frontend
+  BACKEND_SA: ug21-backend@in3046-ug-21.iam.gserviceaccount.com
+  FRONTEND_SA: ug21-frontend@in3046-ug-21.iam.gserviceaccount.com
+  DEPLOY_SA: ug21-deployer@in3046-ug-21.iam.gserviceaccount.com
+  WIF_PROVIDER: projects/288288897852/locations/global/workloadIdentityPools/github/providers/github-oidc
+  ALLOWED_ORIGINS: https://ug21-frontend-3guyqrk32a-nw.a.run.app,https://ug21-frontend-288288897852.europe-west2.run.app,http://localhost:8000
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-earth-engine.txt -r backend/requirements.txt httpx
+      - run: pytest -v
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Set up Docker login
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Build backend
+        run: |
+          docker build -t ${{ env.REGISTRY }}/backend:${{ github.sha }} .
+          docker push ${{ env.REGISTRY }}/backend:${{ github.sha }}
+
+      - name: Deploy backend
+        run: |
+          gcloud run deploy ${{ env.BACKEND }} \
+            --image=${{ env.REGISTRY }}/backend:${{ github.sha }} \
+            --region=${{ env.REGION }} \
+            --service-account=${{ env.BACKEND_SA }} \
+            --allow-unauthenticated \
+            --timeout=600 --memory=1Gi --cpu=1 --concurrency=10 \
+            --min-instances=0 --max-instances=3 \
+            --set-env-vars="^@^EE_PROJECT=${{ env.PROJECT }}@RESULTS_BUCKET=${{ env.PROJECT }}-results@FIRESTORE_COLLECTION=requests@CACHE_MAX_AGE_HOURS=6@ALLOWED_ORIGINS=${{ env.ALLOWED_ORIGINS }}" \
+            --quiet
+
+      - name: Build frontend
+        run: |
+          BACKEND_URL=$(gcloud run services describe ${{ env.BACKEND }} --region=${{ env.REGION }} --format="value(status.url)")
+          python3 frontend/configure.py "$BACKEND_URL"
+          docker build -t ${{ env.REGISTRY }}/frontend:${{ github.sha }} frontend
+          docker push ${{ env.REGISTRY }}/frontend:${{ github.sha }}
+
+      - name: Deploy frontend
+        run: |
+          gcloud run deploy ${{ env.FRONTEND }} \
+            --image=${{ env.REGISTRY }}/frontend:${{ github.sha }} \
+            --region=${{ env.REGION }} \
+            --service-account=${{ env.FRONTEND_SA }} \
+            --allow-unauthenticated \
+            --memory=256Mi --cpu=1 \
+            --min-instances=0 --max-instances=2 \
+            --quiet
+
+      - name: Check it works
+        run: |
+          BACKEND_URL=$(gcloud run services describe ${{ env.BACKEND }} --region=${{ env.REGION }} --format="value(status.url)")
+          FRONTEND_URL=$(gcloud run services describe ${{ env.FRONTEND }} --region=${{ env.REGION }} --format="value(status.url)")
+          curl --fail -s "$BACKEND_URL/health"
+          curl --fail -s -o /dev/null "$FRONTEND_URL/"
+          echo "Backend: $BACKEND_URL"
+          echo "Frontend: $FRONTEND_URL"
