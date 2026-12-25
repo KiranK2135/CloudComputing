@@ -1,4 +1,4 @@
-# CloudComputing
+# Cloud Computing
 
 UG-21 Land Cover Explorer for IN3046 Cloud Computing. You draw an area on the map, pick a year and a classifier, and the app classifies Landsat 8 Collection 2 imagery on Google Earth Engine. The method is based on Ouchra et al. (2023).
 
