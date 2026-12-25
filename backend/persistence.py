@@ -116,7 +116,7 @@ class RequestLog:
             if self._collection is None:
                 self._memory.append(entry)
             else:
-                self._collection.add(entry)
+                self._collection.add({**entry, "expire_at": _now() + timedelta(days=30)})
         except Exception:
             logger.warning("Request log write failed", exc_info=True)
 
@@ -126,4 +126,4 @@ class RequestLog:
         from google.cloud import firestore
         docs = (self._collection.order_by("timestamp", direction=firestore.Query.DESCENDING)
                 .limit(limit).stream())
-        return [d.to_dict() for d in docs]
+        return [{k: v for k, v in d.to_dict().items() if k != "expire_at"} for d in docs]
