@@ -3,8 +3,10 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
-
+  
 concurrency:
   group: deploy-main
   cancel-in-progress: false
